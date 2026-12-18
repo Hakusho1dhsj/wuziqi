@@ -5,7 +5,7 @@
     "default": "Skill Market",
     "zh-CN": "技能市场"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "lcs",
   "repository": "https://github.com/Hakusho1dhsj/wuziqi",
   "description": {
@@ -31,8 +31,8 @@
           "zh-CN": "搜索技能"
         },
         "description": {
-          "default": "Search AI skills from SkillHub (Tencent, Chinese), ClaudeSkills.club (Chinese), skills.sh and GitHub. Args: query (keyword, empty = popular), source (all|skillhub|claudeskills|skillssh|github, default all), limit (per source, default 12, max 30). Returns normalized items with source, id, name, desc and stats.",
-          "zh-CN": "跨站搜索 AI 技能。参数：query 关键词（留空返回热门）、source 来源（all|skillhub|claudeskills|skillssh|github，默认 all）、limit 每个来源条数（默认 12，最大 30）。返回统一格式的技能条目（source、id、name、desc、统计）。"
+          "default": "Search AI skills from SkillHub (Tencent, Chinese), ClaudeSkills.club (Chinese), skills.sh and GitHub. Args: query (keyword, empty = popular), source (all|skillhub|claudeskills|skillssh|github, default all), limit (per source, default 12, max 100), page (default 1, for loading more). Returns normalized items with source, id, name, desc and stats, plus page and hasMore.",
+          "zh-CN": "跨站搜索 AI 技能。参数：query 关键词（留空返回热门）、source 来源（all|skillhub|claudeskills|skillssh|github，默认 all）、limit 每个来源条数（默认 12，最大 100）、page 页码（默认 1，用于加载更多）。返回统一格式的技能条目（source、id、name、desc、统计）以及 page 和 hasMore。"
         },
         "inputSchema": "schemas/search.input.json",
         "handler": "tools.search"

@@ -224,9 +224,9 @@ function stripZipRoot(entries) {
 
 /* ---------------- 各站搜索 ---------------- */
 
-async function skillhubSearch(query, limit) {
+async function skillhubSearch(query, limit, page) {
   const params = new URLSearchParams();
-  params.set('page', '1');
+  params.set('page', String(page));
   params.set('pageSize', String(limit));
   params.set('sortBy', 'downloads');
   params.set('order', 'desc');
@@ -234,85 +234,101 @@ async function skillhubSearch(query, limit) {
   const data = await http.getJson('https://api.skillhub.cn/api/skills?' + params.toString());
   if (data.code !== 0) throw new Error(data.message || 'SkillHub 返回错误');
   const list = (data.data && data.data.skills) || [];
-  return list.map((s) => {
-    const ns = s.namespace || {};
-    const handle = ns.handle || ns.displayName || '';
-    return {
-      source: 'skillhub',
-      id: s.slug,
-      name: s.name || s.slug,
-      desc: s.description_zh || s.description || '',
-      author: s.ownerName || handle || '',
-      downloads: num(s.downloads),
-      installs: num(s.installs),
-      stars: num(s.stars),
-      badge: s.labels && s.labels.requires_api_key === 'true' ? '需 API Key' : '',
-      url: handle
-        ? 'https://skillhub.cn/skills/' + encodeURIComponent(handle) + '/' + encodeURIComponent(s.slug)
-        : 'https://skillhub.cn/',
-      version: s.version || ''
-    };
-  });
+  const total = num(data.data && data.data.total);
+  return {
+    hasMore: page * limit < total,
+    items: list.map((s) => {
+      const ns = s.namespace || {};
+      const handle = ns.handle || ns.displayName || '';
+      return {
+        source: 'skillhub',
+        id: s.slug,
+        name: s.name || s.slug,
+        desc: s.description_zh || s.description || '',
+        author: s.ownerName || handle || '',
+        downloads: num(s.downloads),
+        installs: num(s.installs),
+        stars: num(s.stars),
+        badge: s.labels && s.labels.requires_api_key === 'true' ? '需 API Key' : '',
+        url: handle
+          ? 'https://skillhub.cn/skills/' + encodeURIComponent(handle) + '/' + encodeURIComponent(s.slug)
+          : 'https://skillhub.cn/',
+        version: s.version || ''
+      };
+    })
+  };
 }
 
-async function claudeskillsSearch(query, limit) {
+async function claudeskillsSearch(query, limit, page) {
   const params = new URLSearchParams();
-  params.set('page', '1');
+  params.set('page', String(page));
   params.set('limit', String(limit));
   params.set('sortBy', 'stars');
   if (query) params.set('search', query);
   const data = await http.getJson('https://claudeskills.club/api/skills?' + params.toString());
   if (!data.success) throw new Error((data.error && data.error.message) || 'ClaudeSkills 返回错误');
   const list = (data.data && data.data.items) || [];
-  return list.map((s) => ({
-    source: 'claudeskills',
-    id: s.slug,
-    name: s.title || s.name || s.slug,
-    desc: s.descriptionCn || s.description || '',
-    author: s.author || s.githubSource || '',
-    stars: num(s.stars),
-    downloads: num(s.downloads),
-    badge: s.trustGrade ? '可信度 ' + s.trustGrade : '',
-    url: 'https://claudeskills.club/zh/skills/' + encodeURIComponent(s.slug),
-    version: ''
-  }));
+  const pagination = (data.data && data.data.pagination) || {};
+  return {
+    hasMore: !!pagination.hasMore,
+    items: list.map((s) => ({
+      source: 'claudeskills',
+      id: s.slug,
+      name: s.title || s.name || s.slug,
+      desc: s.descriptionCn || s.description || '',
+      author: s.author || s.githubSource || '',
+      stars: num(s.stars),
+      downloads: num(s.downloads),
+      badge: s.trustGrade ? '可信度 ' + s.trustGrade : '',
+      url: 'https://claudeskills.club/zh/skills/' + encodeURIComponent(s.slug),
+      version: ''
+    }))
+  };
 }
 
-async function skillsshSearch(query, limit) {
-  const q = query && query.length >= 2 ? query : 'skill';
+async function skillsshSearch(query, limit, page) {
+  // 空查询时用 agent 比 skill 命中多；该 API 忽略 page 参数，翻页由 limit 上限承担
+  const q = query && query.length >= 2 ? query : 'agent';
   const data = await http.getJson('https://skills.sh/api/search?q=' + encodeURIComponent(q) + '&limit=' + limit);
   if (data.error) throw new Error(data.error);
   const list = data.skills || [];
-  return list.map((s) => ({
-    source: 'skillssh',
-    id: s.id,
-    name: s.name || s.skillId || s.id,
-    desc: '',
-    author: s.source || '',
-    installs: num(s.installs),
-    badge: '',
-    url: 'https://skills.sh/' + String(s.id || '').split('/').map(encodeURIComponent).join('/'),
-    version: ''
-  }));
+  return {
+    hasMore: false,
+    items: list.map((s) => ({
+      source: 'skillssh',
+      id: s.id,
+      name: s.name || s.skillId || s.id,
+      desc: '',
+      author: s.source || '',
+      installs: num(s.installs),
+      badge: '',
+      url: 'https://skills.sh/' + String(s.id || '').split('/').map(encodeURIComponent).join('/'),
+      version: ''
+    }))
+  };
 }
 
-async function githubSearch(query, limit) {
+async function githubSearch(query, limit, page) {
   const q = query ? query + ' skill' : 'topic:claude-skills';
-  const url = 'https://api.github.com/search/repositories?q=' + encodeURIComponent(q) + '&sort=stars&order=desc&per_page=' + limit;
+  const url = 'https://api.github.com/search/repositories?q=' + encodeURIComponent(q) + '&sort=stars&order=desc&per_page=' + limit + '&page=' + page;
   const data = await githubApi(url);
   if (data && data.message && !data.items) throw new Error(data.message);
   const list = (data && data.items) || [];
-  return list.map((r) => ({
-    source: 'github',
-    id: r.full_name,
-    name: r.full_name,
-    desc: r.description || '',
-    author: (r.owner && r.owner.login) || '',
-    stars: num(r.stargazers_count),
-    badge: '仓库',
-    url: r.html_url || 'https://github.com/' + r.full_name,
-    version: ''
-  }));
+  const total = num(data && data.total_count);
+  return {
+    hasMore: page * limit < Math.min(total, 1000),
+    items: list.map((r) => ({
+      source: 'github',
+      id: r.full_name,
+      name: r.full_name,
+      desc: r.description || '',
+      author: (r.owner && r.owner.login) || '',
+      stars: num(r.stargazers_count),
+      badge: '仓库',
+      url: r.html_url || 'https://github.com/' + r.full_name,
+      version: ''
+    }))
+  };
 }
 
 const ADAPTERS = {
@@ -325,20 +341,23 @@ const ADAPTERS = {
 async function search(args) {
   const query = String((args && args.query) || '').trim();
   const rawSource = normSource((args && args.source) || 'all');
-  const limit = Math.max(1, Math.min(30, parseInt(args && args.limit, 10) || 12));
+  const limit = Math.max(1, Math.min(100, parseInt(args && args.limit, 10) || 12));
+  const page = Math.max(1, parseInt(args && args.page, 10) || 1);
   const selected = rawSource === 'all' || !SOURCES.includes(rawSource) ? SOURCES : [rawSource];
   const settled = await Promise.all(selected.map(async (name) => {
     try {
-      const items = await ADAPTERS[name].search(query, limit);
-      return { name, items: items.slice(0, limit) };
+      const res = await ADAPTERS[name].search(query, limit, page);
+      return { name, items: res.items.slice(0, limit), hasMore: !!res.hasMore };
     } catch (error) {
-      return { name, items: [], error: String((error && error.message) || error).slice(0, 300) };
+      return { name, items: [], hasMore: false, error: String((error && error.message) || error).slice(0, 300) };
     }
   }));
   return {
     query,
+    page,
     items: interleave(settled.map((s) => s.items)),
-    errors: settled.filter((s) => s.error).map((s) => ({ source: s.name, message: s.error }))
+    errors: settled.filter((s) => s.error).map((s) => ({ source: s.name, message: s.error })),
+    hasMore: settled.some((s) => s.hasMore)
   };
 }
 

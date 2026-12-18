@@ -32,6 +32,10 @@
     errors: [],
     searchLoading: false,
     searchError: '',
+    page: 1,
+    hasMore: false,
+    loadingMore: false,
+    moreError: '',
     detail: null,
     listScroll: 0,
     restoreScroll: false,
@@ -198,7 +202,15 @@
     if (!state.items.length) {
       return html + '<div class="empty">没有找到相关技能，换个关键词试试</div>';
     }
-    return html + '<div class="list">' + state.items.map(renderCard).join('') + '</div>';
+    var more = '';
+    if (state.moreError) {
+      more = '<div class="hintbar err">加载更多失败：' + esc(state.moreError) + '</div>' +
+        '<button type="button" class="btn loadmore" data-act="load-more">重试加载更多</button>';
+    } else if (state.hasMore) {
+      more = '<button type="button" class="btn loadmore" data-act="load-more"' +
+        (state.loadingMore ? ' disabled' : '') + '>' + (state.loadingMore ? '加载中…' : '加载更多') + '</button>';
+    }
+    return html + '<div class="list">' + state.items.map(renderCard).join('') + '</div>' + more;
   }
 
   function renderBackButton() {
@@ -343,31 +355,61 @@
     }
   }
 
-  async function runSearch() {
+  function mergeItems(base, extra) {
+    var seen = {};
+    var out = [];
+    (base || []).concat(extra || []).forEach(function (item) {
+      var key = (item && item.source) + '\u0000' + (item && item.id);
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(item);
+    });
+    return out;
+  }
+
+  async function runSearch(pageArg) {
     var api = bridge();
     if (!api) return;
+    var page = pageArg > 1 ? pageArg : 1;
+    var append = page > 1;
     var serial = ++searchSerial;
-    state.searchLoading = true;
-    state.searchError = '';
-    state.errors = [];
-    state.items = [];
+    if (append) {
+      state.loadingMore = true;
+      state.moreError = '';
+    } else {
+      state.searchLoading = true;
+      state.searchError = '';
+      state.errors = [];
+      state.items = [];
+      state.hasMore = false;
+      state.moreError = '';
+    }
+    state.page = page;
     render();
     try {
       var result = await api.invoke('tools.search', {
         query: state.query.trim(),
         source: state.source,
-        limit: 50
+        limit: 50,
+        page: page
       });
       if (serial !== searchSerial) return;
-      state.items = result && Array.isArray(result.items) ? result.items : [];
+      var incoming = result && Array.isArray(result.items) ? result.items : [];
+      state.items = append ? mergeItems(state.items, incoming) : incoming;
       state.errors = result && Array.isArray(result.errors) ? result.errors : [];
+      state.hasMore = !!(result && result.hasMore) && incoming.length > 0;
     } catch (error) {
       if (serial !== searchSerial) return;
-      state.searchError = errorMessage(error);
-      state.items = [];
+      if (append) state.moreError = errorMessage(error);
+      else {
+        state.searchError = errorMessage(error);
+        state.items = [];
+        state.hasMore = false;
+      }
     } finally {
       if (serial === searchSerial) {
         state.searchLoading = false;
+        state.loadingMore = false;
         render();
         queueListTranslations(serial);
       }
@@ -711,6 +753,8 @@
         state.source = source;
         runSearch();
       }
+    } else if (action === 'load-more') {
+      runSearch(state.page + 1);
     } else if (action === 'open-detail') {
       var item = state.items[Number(target.getAttribute('data-index'))];
       if (item) openDetail(item);

@@ -141,6 +141,7 @@ button:disabled { cursor: default; opacity: .5; }
 .btn.ghost:active { background: var(--aicode-surface); }
 .btn.danger { background: var(--aicode-error, #dc2626); }
 .btn.sm { min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: .8em; }
+.btn.loadmore { display: block; width: 100%; margin: 4px 0 0; }
 
 .source-tabs {
   display: flex;
