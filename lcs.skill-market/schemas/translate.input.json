@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "要翻译的文本（英文等外文），例如技能描述或 SKILL.md 正文；单次最多 8000 字符"
+    },
+    "to": {
+      "type": "string",
+      "description": "目标语言，默认 zh-Hans（简体中文），也可填 en、ja、ko 等"
+    }
+  },
+  "required": ["text"]
+}

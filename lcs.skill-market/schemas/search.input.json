@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "搜索关键词，例如 pdf、简历、前端设计；留空返回各站热门技能"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["all", "skillhub", "claudeskills", "skillssh", "github"],
+      "description": "技能来源：all=全部（默认），skillhub=腾讯 SkillHub，claudeskills=ClaudeSkills.club，skillssh=skills.sh，github=GitHub"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "每个来源返回的条数，默认 12"
+    }
+  }
+}

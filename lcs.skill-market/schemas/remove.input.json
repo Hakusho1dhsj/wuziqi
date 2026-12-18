@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "要卸载的技能目录名（tools.list 返回的 dirName）"
+    }
+  },
+  "required": ["name"]
+}

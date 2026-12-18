@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": ["skillhub", "claudeskills", "skillssh", "github"],
+      "description": "技能来源（来自 search 结果的 source 字段）"
+    },
+    "id": {
+      "type": "string",
+      "description": "技能标识（来自 search 结果的 id 字段）"
+    },
+    "path": {
+      "type": "string",
+      "description": "仅 source=github：仓库内某个 SKILL.md 所在目录，例如 skills/pdf"
+    }
+  },
+  "required": ["source", "id"]
+}

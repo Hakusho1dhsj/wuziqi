@@ -1,0 +1,139 @@
+{
+  "manifestVersion": 1,
+  "id": "lcs.skill-market",
+  "name": {
+    "default": "Skill Market",
+    "zh-CN": "技能市场"
+  },
+  "version": "1.1.0",
+  "publisher": "lcs",
+  "repository": "https://github.com/Hakusho1dhsj/wuziqi",
+  "description": {
+    "default": "Search AI skills across SkillHub, ClaudeSkills.club, skills.sh and GitHub, preview SKILL.md, translate English skills into Chinese, and install a skill into ~/.aicode/skills with one tap so the next chat session can use it.",
+    "zh-CN": "跨站搜索 AI 技能：接入腾讯 SkillHub、ClaudeSkills.club、skills.sh 与 GitHub 四个技能站，关键词搜索、查看 SKILL.md 预览，内置英译中翻译（自动翻译描述与正文），一键安装到本应用的全局技能目录（~/.aicode/skills），新开会话即可使用。"
+  },
+  "license": "MIT",
+  "icon": "icons/icon.png",
+  "engines": {
+    "pluginApi": "^1.0.0"
+  },
+  "runtime": {
+    "type": "javascript",
+    "entry": "main.js"
+  },
+  "contributes": {
+    "configPage": "pages/market.html",
+    "tools": [
+      {
+        "id": "search",
+        "title": {
+          "default": "Search skills",
+          "zh-CN": "搜索技能"
+        },
+        "description": {
+          "default": "Search AI skills from SkillHub (Tencent, Chinese), ClaudeSkills.club (Chinese), skills.sh and GitHub. Args: query (keyword, empty = popular), source (all|skillhub|claudeskills|skillssh|github, default all), limit (per source, default 12, max 30). Returns normalized items with source, id, name, desc and stats.",
+          "zh-CN": "跨站搜索 AI 技能。参数：query 关键词（留空返回热门）、source 来源（all|skillhub|claudeskills|skillssh|github，默认 all）、limit 每个来源条数（默认 12，最大 30）。返回统一格式的技能条目（source、id、name、desc、统计）。"
+        },
+        "inputSchema": "schemas/search.input.json",
+        "handler": "tools.search"
+      },
+      {
+        "id": "detail",
+        "title": {
+          "default": "Skill detail",
+          "zh-CN": "技能详情"
+        },
+        "description": {
+          "default": "Get a skill's detail and SKILL.md preview. Args: source, id (from search). For source=github, also returns candidates: the SKILL.md paths inside that repository; pass path to read one of them.",
+          "zh-CN": "查看某个技能的详情与 SKILL.md 预览。参数：source、id（来自 search 的结果）。source=github 时额外返回该仓库内的 SKILL.md 候选列表（candidates），可再传 path 查看其中一个。"
+        },
+        "inputSchema": "schemas/detail.input.json",
+        "handler": "tools.detail"
+      },
+      {
+        "id": "install",
+        "title": {
+          "default": "Install skill",
+          "zh-CN": "安装技能"
+        },
+        "description": {
+          "default": "Install a skill into the app's global skills directory (~/.aicode/skills/<name>/). Args: source, id, path (github only, when the repo contains several SKILL.md files). Returns {ok, name, dir, files}. If a GitHub repo has multiple skills and path is omitted, returns {ok:false, needPath:true, candidates}.",
+          "zh-CN": "把技能安装到本应用的全局技能目录（~/.aicode/skills/<name>/）。参数：source、id，source=github 且仓库含多个 SKILL.md 时再传 path。返回 {ok, name, dir, files}；GitHub 仓库有多个技能而未传 path 时返回 {ok:false, needPath:true, candidates}。"
+        },
+        "inputSchema": "schemas/install.input.json",
+        "handler": "tools.install"
+      },
+      {
+        "id": "list",
+        "title": {
+          "default": "Installed skills",
+          "zh-CN": "已安装技能"
+        },
+        "description": {
+          "default": "List skills already installed in ~/.aicode/skills with their frontmatter name and description.",
+          "zh-CN": "列出 ~/.aicode/skills 里已安装的技能（目录名、name、description）。"
+        },
+        "inputSchema": "schemas/list.input.json",
+        "handler": "tools.list"
+      },
+      {
+        "id": "remove",
+        "title": {
+          "default": "Remove installed skill",
+          "zh-CN": "卸载技能"
+        },
+        "description": {
+          "default": "Remove an installed skill by directory name (the dirName returned by list).",
+          "zh-CN": "按目录名卸载已安装的技能（目录名取自 list 的 dirName）。"
+        },
+        "inputSchema": "schemas/remove.input.json",
+        "handler": "tools.remove"
+      },
+      {
+        "id": "translate",
+        "title": {
+          "default": "Translate text",
+          "zh-CN": "翻译文本"
+        },
+        "description": {
+          "default": "Translate foreign text (English skill descriptions, SKILL.md content, etc.) into Chinese with the built-in Bing translator (MyMemory fallback). Long text is chunked automatically; max 8000 chars per call. Args: text, to (default zh-Hans). Returns {translated, provider, cached, truncated}.",
+          "zh-CN": "内置翻译：把外文文本（英文技能描述、SKILL.md 正文等）翻成中文，优先 Bing 翻译接口、失败回退 MyMemory；长文自动切块，单次最多 8000 字符。参数：text，to 目标语言（默认 zh-Hans）。返回 {translated, provider, cached, truncated}。"
+        },
+        "inputSchema": "schemas/translate.input.json",
+        "handler": "tools.translate"
+      }
+    ],
+    "uiEntries": [
+      {
+        "id": "skillmarket-drawer",
+        "title": {
+          "default": "Skill Market",
+          "zh-CN": "技能市场"
+        },
+        "slot": "drawer.footer",
+        "page": "pages/market.html",
+        "icon": "book"
+      },
+      {
+        "id": "skillmarket-settings",
+        "title": {
+          "default": "Skill Market",
+          "zh-CN": "技能市场"
+        },
+        "slot": "settings.ai",
+        "page": "pages/market.html",
+        "icon": "book"
+      },
+      {
+        "id": "skillmarket-chat",
+        "title": {
+          "default": "Find Skills",
+          "zh-CN": "查找技能"
+        },
+        "slot": "chat.header.menu",
+        "page": "pages/market.html",
+        "icon": "book"
+      }
+    ]
+  }
+}
